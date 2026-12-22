@@ -6,6 +6,8 @@ Use [this skill](SKILL.md) to organize a job search in Google Sheets. Start with
 
 ## Features
 
+- Preview personalized Gmail messages, reuse drafts and verify sends against a persistent campaign ledger.
+- Customize versioned templates, classify replies and send due follow-ups in the original thread.
 - Check supplied openings individually, group them by employer and match employees to the most relevant role.
 - Search recent Easy Apply jobs and submit applications using verified answers. Leave drafts when facts are missing.
 - Send invitations without notes and personalize referral requests using verified experience. Check resume delivery separately from message delivery.
@@ -20,6 +22,8 @@ Help needs no account setup. You can choose a search-only preview without a trac
 
 ## Installation
 
+Unpack linkedin-jobs.zip into your project’s .claude/skills directory, or use the clone instructions below. Check for a single linkedin-jobs/SKILL.md level.
+
 For Claude Code, run these commands from the project where you want to use the skill. Choose a fresh destination to avoid overwriting local customizations.
 
 ```sh
@@ -30,31 +34,25 @@ cp -R "skills/LinkedIn jobs" .claude/skills/linkedin-jobs
 
 If you already have the collection, use its path in the copy command and skip cloning. For another compatible assistant, place the folder under its skills directory as `linkedin-jobs`. Verify that `linkedin-jobs/SKILL.md` is directly inside that directory and run `/linkedin-jobs help`.
 
-## Google Sheets configuration
+## First-time setup
 
-1. Run `/linkedin-jobs setup` and authorize creation of a private spreadsheet, or run `/linkedin-jobs setup SHEET_URL` with your own editable link in a private session.
-2. Confirm the account and returned link. The assistant matches existing headers by name, preserves formulas and adds missing fields in unused columns. Sharing stays unchanged.
-3. For manual setup, create **Jobs** and **Contacts**. Paste each tab-separated header line into A1 of the corresponding tab.
+Use Claude Code or another host that reads SKILL.md and exposes the required tools. Tool availability varies by host and account. This is an instruction package with optional Python checks. It does not install connectors or run a background service.
 
-**Jobs · A–H**
+1. Run `/linkedin-jobs help` to check that the assistant recognizes the skill.
+2. Sign in to LinkedIn in the authorized browser. Connect native Google Sheets. Use Drive only if your approved PDF needs it.
+3. Run `/linkedin-jobs setup` to approve a new private **Job Search & Outreach Tracker**, or `/linkedin-jobs setup SHEET_URL` with an authorized link. Existing columns are matched by header. Review the returned link and any ambiguous headers.
+4. Supply a resume PDF privately. Use `/linkedin-jobs profile` to verify extracted experience, projects, contact details and job preferences. Try “Update my notice period to 30 days” or “Use this uploaded resume from now on.” Review [profile fields](examples/profile.example.json) and [settings](examples/settings.example.json). No file editing is required.
+5. For email, connect native Gmail and run `/linkedin-jobs email setup`. Check the sending account and attachment support. Try `/linkedin-jobs email preview 5` before creating drafts. A test sends real mail only to your own authenticated account.
 
-```text
-Local date	Company	Role	Location	Job URL	Posting age	Application status	Next step
-```
+### Google Sheets configuration
 
-**Contacts · A–O**
-
-```text
-Full name	Designation	Company	Work email	LinkedIn profile URL	Request status	Date collected	Email source	Lookup status	Job URL	Referral status	Sent time	Referral job URL	Message channel	Resume attachment status
-```
-
-Keep one contact row per canonical profile. Use extra columns for related jobs, company source and check dates as needed. An optional **Settings** tab can hold lookup preferences, quota pauses, reminders and checkpoints. Keep the tracker URL in private account settings.
+The [schema and reporting guide](references/google-sheets.md) lists every column. Jobs tracks applications. Contacts stores identities and relationship history. Emails records campaign state and thread IDs. Templates preserves editable versions. Settings holds non-sensitive preferences. Activity Log records attempts and recovery. Keep the spreadsheet private and never commit exported data.
 
 ## Apollo and ContactOut
 
 Install either or both browser extensions in the browser profile used for LinkedIn. Sign in and confirm the assistant can access the extension on a profile. Both are optional. The reminder may call ContactOut “ConnectOut”.
 
-When enabled, lookup follows a confirmed outgoing invitation. The assistant tries Apollo first, then ContactOut, and records only verified work addresses. It never sends email. If both quotas run out, lookups pause across runs while LinkedIn work continues. Resume after quota recovery with `/linkedin-jobs emails on`.
+When enabled, lookup follows a confirmed outgoing invitation. The assistant tries Apollo first, then ContactOut, and records only verified work addresses. Lookup alone never sends email. If both quotas run out, lookups pause across runs while LinkedIn work continues. Resume after quota recovery with `/linkedin-jobs emails on`.
 
 ## Command reference
 
@@ -80,27 +78,56 @@ Replace JOB_URL, JOB_URL_2, COMPANY_URL and SHEET_URL with the corresponding lin
 
 Limits apply to the whole run unless you specify per company. A people limit covers unique new outreach recipients, including messages. In full mode, `10 people` also requests lookups for those same people when enabled. In company mode it caps invitations only. Each person counts once across providers, even if no address is found. **Without a people limit, every accessible relevant employee may be included.**
 
+## Gmail and other commands
+
+The [complete command catalog](examples/commands.md) includes every slash command and filter. Natural language equivalents work too.
+
+| Command after `/linkedin-jobs` | Behavior |
+| --- | --- |
+| profile, settings, status | Review personal details, preferences or historical metrics. |
+| connections, referrals, emails pending | Check relationships, request eligible referrals or retry deferred work lookups respectively. |
+| email setup, preview, draft, test | Check Gmail, simulate mail, save reusable drafts or send a self-test. Prefix each action with email. |
+| email send hr 10 | Send up to ten eligible recruiter emails. Filter by company, employee or leader too. Without a cap, send covers all eligible contacts in scope. |
+| email followup preview | Inspect due threads. Remove preview to send replies. |
+| email replies, email status | Sync incoming responses or report tracked results. |
+| email failed, email reconcile | Inspect errors or repair verified history without resending. |
+| run 10 companies send 20 emails | Run discovery and authorize up to 20 initial emails for this run. Omit send 20 emails to avoid Gmail sends. |
+
+### Customize messages
+
+Use `/linkedin-jobs templates hr` to inspect a recruiter message. Other IDs are employee, leader, followup, linkedin-referral and signature. Try “Permanently remove compensation from every email”, “Use this subject for this campaign only” or “Keep my founder email under 70 words”. Use `templates history hr`, `templates restore hr 2` or `templates reset hr` after the skill name. See [template rules](references/personalization.md) and the [HR default](templates/hr.md). Salary is hidden by default.
+
 ## Workflow
 
 ```mermaid
 flowchart TD
-    A[Command] --> B{Mode}
-    B -->|Help| C[Show menu]
-    B -->|Preview| D[Read only and report]
-    B -->|Setup or preferences| E[Configure and stop]
-    B -->|Live| F[Verify tracker and identity]
-    F --> G{Scope}
-    G -->|Full| H[Search and apply where eligible]
-    G -->|Links| I[Verify supplied openings]
-    H --> J[Match and deduplicate people]
-    I --> J
-    G -->|Company| J
-    J --> K[Perform only in-scope outreach and lookups]
-    G -->|Pending| L[Check acceptance and prior messages]
-    L --> M[Send eligible referrals only]
-    K --> N[Verify tracker updates and report]
-    M --> N
+    A[Request] --> B{Preview?}
+    B -->|Yes| C[Read only]
+    B -->|No| D[Check tracker and scope]
+    D --> E[Search or process supplied links]
+    D --> F[Company invitations or pending review]
+    E --> G[Log applications and outreach]
+    F --> G
+    G --> H{Separate send requested?}
+    H -->|Yes| I[Check email eligibility]
+    H -->|No| J[Report verified outcomes]
 ```
+
+```mermaid
+flowchart TD
+    A[Read Sheets and Gmail history] --> B{Eligible and authorized?}
+    B -->|No| C[Skip or reconcile]
+    B -->|Yes| D[Render and verify message]
+    D --> E[Reserve Sending and read back]
+    E --> F[Send once and verify Sent]
+    F --> G[Save IDs and next due date]
+    G --> H[Check original thread on next request]
+    H -->|Genuine reply| I[Classify and stop]
+    H -->|Due and explicitly requested| J[Repeat checks for in-thread reply]
+    J --> A
+```
+
+Follow-ups default to one after five business days with no repeat attachment. Try “Only follow up with HR after three business days”. Reply tracking never answers automatically. See [Gmail safety checks](references/gmail.md) and [reply classifications](references/threads.md).
 
 ## Limitations and troubleshooting
 
@@ -113,3 +140,10 @@ flowchart TD
 | Resume missing | Verify the approved file and upload status. A text message may have succeeded. Avoid sending a duplicate. |
 | Lookup skipped | Check extension access, invitation status, preferences and quotas. Missing extensions do not imply exhausted credits. |
 | Run interrupted or write failed | Reconcile the private recovery CSV, tracker and LinkedIn history before retrying. Resume with the remaining limits. |
+| Gmail action unavailable | Verify account and connector capabilities. An authorized browser may fill gaps. Missing thread evidence blocks follow-ups. |
+| Sending or Unknown | Use email reconcile. Check Sent and restore reliable Sheets writes before continuing. Never run simultaneous campaigns against one tracker. |
+| No exclusive writer | Pause dispatch. Spreadsheet writes alone cannot guarantee concurrency protection. |
+
+## Contributing
+
+Keep private data outside the package. Use fictional fixtures, update the command guide and run `python3 -B -m unittest discover -s tests` from this folder. Tests model decisions offline and do not certify connector availability. Rebuild from the repository root with `python3 package.py`. Check the extracted folder before submitting changes.

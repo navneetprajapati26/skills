@@ -1,0 +1,29 @@
+{
+  "sender_name": null,
+  "sender_first_name": null,
+  "sender_email": null,
+  "phone": null,
+  "role": "Designer",
+  "employer": null,
+  "experience": null,
+  "yoe": null,
+  "skills": null,
+  "achievements": null,
+  "location": null,
+  "preferred_locations": null,
+  "positions": [
+    "Product Designer"
+  ],
+  "companies": null,
+  "industries": null,
+  "current_ctc": null,
+  "expected_ctc": null,
+  "notice_period": null,
+  "relocate": null,
+  "portfolio": null,
+  "linkedin": null,
+  "github": null,
+  "projects": null,
+  "resume_pdf": null,
+  "resume_url": null
+}

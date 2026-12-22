@@ -1,0 +1,16 @@
+{
+  "personalize": true,
+  "share_salary": false,
+  "attach_resume": false,
+  "followup_business_days": 5,
+  "max_followups": 1,
+  "followup_types": [
+    "hr",
+    "employee",
+    "leader"
+  ],
+  "reattach": false,
+  "schedule": false,
+  "auto_send": false,
+  "word_limit": 99
+}
